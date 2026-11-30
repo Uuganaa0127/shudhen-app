@@ -129,9 +129,6 @@ class LinkScreen extends StatefulWidget {
 class _LinkScreenState extends State<LinkScreen> {
   final form = GlobalKey<FormState>();
   final token = TextEditingController();
-  final guardian = TextEditingController();
-  final relationship = TextEditingController();
-  final device = TextEditingController();
   Map<String, dynamic>? consent;
   bool accepted = false, busy = false, fetching = false;
   String? error;
@@ -188,9 +185,6 @@ class _LinkScreenState extends State<LinkScreen> {
     try {
       await widget.care.link(
         invitation: token.text,
-        guardianName: guardian.text,
-        relationship: relationship.text,
-        deviceName: device.text,
         consentVersion: consent!['version'] as String,
       );
       token.clear();
@@ -214,9 +208,6 @@ class _LinkScreenState extends State<LinkScreen> {
   @override
   void dispose() {
     token.dispose();
-    guardian.dispose();
-    relationship.dispose();
-    device.dispose();
     super.dispose();
   }
 
@@ -269,14 +260,7 @@ class _LinkScreenState extends State<LinkScreen> {
                 const SizedBox(height: 24),
                 Form(
                   key: form,
-                  child: Column(
-                    children: [
-                      input(token, 'Урилгын код', 64),
-                      input(guardian, 'Асран хамгаалагчийн нэр', 150),
-                      input(relationship, 'Хүүхэдтэй ямар хамааралтай вэ?', 50),
-                      input(device, 'Төхөөрөмжийн нэр', 100),
-                    ],
-                  ),
+                  child: Column(children: [input(token, 'Урилгын код', 64)]),
                 ),
                 if (fetching) const Center(child: CircularProgressIndicator()),
                 if (consent != null) ...[

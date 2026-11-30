@@ -125,9 +125,9 @@ class CareController extends ChangeNotifier {
 
   Future<void> link({
     required String invitation,
-    required String guardianName,
-    required String relationship,
-    required String deviceName,
+    String guardianName = '',
+    String relationship = '',
+    String deviceName = '',
     required String consentVersion,
   }) async {
     if (_leaving) {
@@ -140,9 +140,10 @@ class CareController extends ChangeNotifier {
       'exchange',
       body: {
         'token': invitation.trim(),
-        'guardianName': guardianName.trim(),
-        'guardianRelationship': relationship.trim(),
-        'deviceName': deviceName.trim(),
+        if (guardianName.trim().isNotEmpty) 'guardianName': guardianName.trim(),
+        if (relationship.trim().isNotEmpty)
+          'guardianRelationship': relationship.trim(),
+        if (deviceName.trim().isNotEmpty) 'deviceName': deviceName.trim(),
         'consentVersion': consentVersion,
         'consentAccepted': true,
       },

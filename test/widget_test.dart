@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -72,7 +74,14 @@ void main() {
     final care = testController(
       credentials: MemoryCredentials(),
       respond: (r) async {
-        if (r.url.path.endsWith('/exchange')) exchanges++;
+        if (r.url.path.endsWith('/exchange')) {
+          exchanges++;
+          expect(jsonDecode(r.body), {
+            'token': 'A7KM-92TX-R4EP',
+            'consentVersion': 'shudhen-care-v1',
+            'consentAccepted': true,
+          });
+        }
         return defaultReply(r);
       },
     );
@@ -80,14 +89,9 @@ void main() {
     await tester.pumpWidget(ToothTime(controller: care));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    for (int i = 0; i < 4; i++) {
-      final field = find.byType(TextFormField).at(i);
-      await tester.ensureVisible(field);
-      await tester.enterText(
-        field,
-        ['A7KM-92TX-R4EP', 'Parent', 'Mother', 'Phone'][i],
-      );
-    }
+    final field = find.byType(TextFormField);
+    expect(field, findsOneWidget);
+    await tester.enterText(field, 'A7KM-92TX-R4EP');
     await tester.scrollUntilVisible(
       find.text('Холбох'),
       200,
