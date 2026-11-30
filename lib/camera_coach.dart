@@ -269,6 +269,8 @@ class _CameraCoachState extends State<CameraCoach>
               ]),
             ]),
           ),
+          const SizedBox(height: 10),
+          _SectionGuide(section: session.section),
           const SizedBox(height: 12),
           SizedBox(
               height: 245,
@@ -537,4 +539,54 @@ class FaceGuide extends CustomPainter {
       old.section != section ||
       old.moving != moving ||
       old.filter != filter;
+}
+
+class _SectionGuide extends StatelessWidget {
+  final int section;
+  const _SectionGuide({required this.section});
+
+  static const _names = [
+    'Дээд зүүн',
+    'Дээд баруун',
+    'Доод зүүн',
+    'Доод баруун'
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final lower = section >= 2;
+    final side = section.isEven ? 'зүүн' : 'баруун';
+    return Container(
+      key: ValueKey('section-guide-$section'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF3D3),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFFFD16F)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(
+          '🪥 ${_names[section]} хэсэг',
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 7),
+        Text(
+          '1. $side талын шүдний гадна талыг буйлны ирмэг дагуулан жижиг зөөлөн тойргоор угаагаарай.',
+        ),
+        const SizedBox(height: 4),
+        const Text('2. Дотор талыг сойзоо бага зэрэг налуулж цэвэрлээрэй.'),
+        const SizedBox(height: 4),
+        Text(
+          lower
+              ? '3. Доод шүдний зажлах хэсгээр нааш цааш зөөлөн угаагаарай.'
+              : '3. Дээд шүдний зажлах хэсгээр нааш цааш зөөлөн угаагаарай.',
+        ),
+        const SizedBox(height: 7),
+        const Text(
+          '📷 Камер хөдөлгөөн ба хугацааг л хэмжинэ. Сойз шүдэнд хүрсэн эсэхийг шалгахгүй.',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
+      ]),
+    );
+  }
 }
