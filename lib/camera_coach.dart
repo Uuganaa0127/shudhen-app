@@ -7,18 +7,18 @@ import 'session.dart';
 import 'teeth_art.dart';
 import 'floss_icon.dart';
 
-const filterIcons = ['✨', '🐱', '👑', '🌈', '🦄', '🐼', '🦋', '🚀', '🐠', '🌸'];
+const filterIcons = ['🦷', '🪥', '😁', '👑', '🫧', '✨', '💎', '💖', '🌈', '⭐'];
 const filterNames = [
-  'Гялбаа',
-  'Муужгай',
-  'Титэм',
-  'Солонго',
-  'Ганц эвэрт',
-  'Панда',
-  'Эрвээхэй',
-  'Сансар',
-  'Загасхан',
-  'Цэцэг'
+  'Цэвэрхэн шүд',
+  'Сойзны найз',
+  'Инээмсэглэл',
+  'Шүдний титэм',
+  'Хөөстэй шүд',
+  'Гялалзсан шүд',
+  'Сувдан инээмсэглэл',
+  'Зүрхэн шүд',
+  'Солонгон инээмсэглэл',
+  'Одтой шүд'
 ];
 
 class CameraCoach extends StatefulWidget {
@@ -269,8 +269,17 @@ class _CameraCoachState extends State<CameraCoach>
               ]),
             ]),
           ),
-          const SizedBox(height: 10),
-          _SectionGuide(section: session.section),
+          const SizedBox(height: 8),
+          SizedBox(
+              height: 112,
+              child: RepaintBoundary(
+                  child: AnimatedBuilder(
+                      animation: animation,
+                      builder: (_, __) => CustomPaint(
+                          painter: BrushSectionGuide(
+                              section: session.section,
+                              phase: animation.value,
+                              moving: session.watch.isRunning))))),
           const SizedBox(height: 12),
           SizedBox(
               height: 245,
@@ -466,45 +475,14 @@ class FaceGuide extends CustomPainter {
           filterIcons[filter], Offset(i.isEven ? 20 : size.width - 20, y), 23);
     }
     final bob = math.sin(phase * math.pi * 2) * 5;
-    if (filter == 1) {
-      sticker('🐱', center + Offset(0, -105 + bob), 52);
-      for (final side in [-1, 1]) {
-        for (int i = -1; i <= 1; i++) {
-          canvas.drawLine(
-              center + Offset(side * 42, 22 + i * 7),
-              center + Offset(side * 86, 22 + i * 14),
-              Paint()
-                ..color = const Color(0xFFFFCEE3)
-                ..strokeWidth = 3);
-        }
-      }
-    } else if (filter == 2) {
-      sticker('👑', center + Offset(0, -105 + bob), 66);
-      sticker('💎', center + const Offset(-105, 30), 28);
-      sticker('💎', center + const Offset(105, 30), 28);
-    } else if (filter == 3) {
-      sticker('🌈', center + Offset(0, -100 + bob), 70);
-      sticker('☁️', center + const Offset(-105, 45), 34);
-      sticker('☁️', center + const Offset(105, 45), 34);
-    } else if (filter >= 4) {
-      sticker(filterIcons[filter], center + Offset(0, -92 + bob), 58);
-      for (int i = 0; i < 8; i++) {
-        final x = (i * size.width / 7 + phase * 28) % size.width;
-        final y = i.isEven ? 25.0 + bob : size.height - 28 - bob;
-        sticker(filterIcons[filter], Offset(x, y), 24 + (i % 3) * 3.0);
-      }
-      sticker(['💖', '🎋', '🌼', '⭐', '🫧', '🌷'][filter - 4],
-          center + const Offset(-95, 42), 30);
-      sticker(['💖', '🎋', '🌼', '⭐', '🫧', '🌷'][filter - 4],
-          center + const Offset(95, 42), 30);
-    } else {
-      for (int i = 0; i < 6; i++) {
-        final a = phase * math.pi * 2 + i * math.pi / 3;
-        sticker(
-            '✨',
-            center + Offset((width / 2 + 18) * math.cos(a), 125 * math.sin(a)),
-            23);
-      }
+    final bob = math.sin(phase * math.pi * 2) * 5;
+    sticker(filterIcons[filter], center + Offset(0, -104 + bob), 54);
+    final accents = ['✨', '💧', '⭐', '💖'];
+    for (int i = 0; i < accents.length; i++) {
+      final a = phase * math.pi * 2 + i * math.pi / 2;
+      sticker(accents[i],
+          center + Offset((width / 2 + 24) * math.cos(a), 112 * math.sin(a)),
+          24);
     }
     final paint = Paint()
       ..style = PaintingStyle.stroke
@@ -541,52 +519,64 @@ class FaceGuide extends CustomPainter {
       old.filter != filter;
 }
 
-class _SectionGuide extends StatelessWidget {
-  final int section;
-  const _SectionGuide({required this.section});
 
-  static const _names = [
-    'Дээд зүүн',
-    'Дээд баруун',
-    'Доод зүүн',
-    'Доод баруун'
-  ];
+class BrushSectionGuide extends CustomPainter {
+  final int section;
+  final double phase;
+  final bool moving;
+
+  BrushSectionGuide(
+      {required this.section, required this.phase, required this.moving});
+
+  static const names = ['Дээд зүүн', 'Дээд баруун', 'Доод зүүн', 'Доод баруун'];
 
   @override
-  Widget build(BuildContext context) {
-    final lower = section >= 2;
-    final side = section.isEven ? 'зүүн' : 'баруун';
-    return Container(
-      key: ValueKey('section-guide-$section'),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF3D3),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFFFD16F)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(
-          '🪥 ${_names[section]} хэсэг',
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
-        ),
-        const SizedBox(height: 7),
-        Text(
-          '1. $side талын шүдний гадна талыг буйлны ирмэг дагуулан жижиг зөөлөн тойргоор угаагаарай.',
-        ),
-        const SizedBox(height: 4),
-        const Text('2. Дотор талыг сойзоо бага зэрэг налуулж цэвэрлээрэй.'),
-        const SizedBox(height: 4),
-        Text(
-          lower
-              ? '3. Доод шүдний зажлах хэсгээр нааш цааш зөөлөн угаагаарай.'
-              : '3. Дээд шүдний зажлах хэсгээр нааш цааш зөөлөн угаагаарай.',
-        ),
-        const SizedBox(height: 7),
-        const Text(
-          '📷 Камер хөдөлгөөн ба хугацааг л хэмжинэ. Сойз шүдэнд хүрсэн эсэхийг шалгахгүй.',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-        ),
-      ]),
-    );
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(20)),
+        Paint()..color = const Color(0xFFEAF5E9));
+    final halfW = size.width / 2, halfH = size.height / 2;
+    final centers = [
+      Offset(halfW * .5, halfH * .52),
+      Offset(halfW * 1.5, halfH * .52),
+      Offset(halfW * .5, halfH * 1.5),
+      Offset(halfW * 1.5, halfH * 1.5),
+    ];
+    final tileW = math.min(halfW - 8, 116.0), tileH = halfH - 6;
+    final target = centers[section];
+    final box = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: target, width: tileW, height: tileH),
+        const Radius.circular(15));
+    canvas.drawRRect(box, Paint()..color = const Color(0xFFFFE3A0));
+    canvas.drawRRect(
+        box,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = const Color(0xFFE5AE43));
+    void emoji(String value, Offset center, double fontSize) {
+      final painter = TextPainter(
+          text: TextSpan(text: value, style: TextStyle(fontSize: fontSize)),
+          textDirection: TextDirection.ltr)
+        ..layout();
+      painter.paint(canvas, center - Offset(painter.width / 2, painter.height / 2));
+    }
+    for (int i = 0; i < centers.length; i++) {
+      emoji('🦷', centers[i] + const Offset(0, -3), i == section ? 37 : 31);
+    }
+    final sweep = (phase * 2 - 1) * (tileW * .25);
+    final brush = target + Offset(sweep, 4 + math.sin(phase * math.pi * 4) * 3);
+    canvas.save();
+    canvas.translate(brush.dx, brush.dy);
+    canvas.rotate(-.5);
+    emoji('🪥', Offset.zero, 29);
+    canvas.restore();
+    if (moving) {
+      emoji('✨', target + Offset(tileW * .34, -tileH * .24), 17);
+    }
   }
+
+  @override
+  bool shouldRepaint(covariant BrushSectionGuide old) =>
+      old.section != section || old.phase != phase || old.moving != moving;
 }
