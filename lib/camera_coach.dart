@@ -378,14 +378,6 @@ class _CameraCoachState extends State<CameraCoach>
                         }
                       },
                     ),
-                  if (!active)
-                    const Center(
-                      child: Icon(
-                        Icons.videocam_outlined,
-                        color: Colors.white54,
-                        size: 64,
-                      ),
-                    ),
                   Positioned.fill(
                     child: LayoutBuilder(
                       builder: (_, bounds) {
@@ -430,6 +422,35 @@ class _CameraCoachState extends State<CameraCoach>
                       },
                     ),
                   ),
+                  if (!active)
+                    ColoredBox(
+                      color: const Color(0xFF183E38),
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                status,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: Colors.white),
+                              ),
+                              const SizedBox(height: 12),
+                              FilledButton.icon(
+                                icon: const Icon(Icons.videocam),
+                                label: const Text('Камер асаах'),
+                                onPressed: () => setState(() {
+                                  resetMotion();
+                                  active = true;
+                                  status = 'Камер холбож байна…';
+                                }),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -509,7 +530,6 @@ class _CameraCoachState extends State<CameraCoach>
             ),
           ),
           const SizedBox(height: 12),
-          if (!active) Text(status, textAlign: TextAlign.center),
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,

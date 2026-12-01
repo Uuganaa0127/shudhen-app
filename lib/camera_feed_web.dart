@@ -73,31 +73,12 @@ class _CameraFeedState extends State<CameraFeed>
       await video.play();
       if (!mounted) return;
       timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
-        if (video.videoWidth == 0 || video.videoHeight == 0) return;
+        if (!mounted ||
+            video.readyState < 2 ||
+            video.videoWidth == 0 ||
+            video.videoHeight == 0)
+          return;
         try {
-          if (tracker != null && context.size != null) {
-            final ratio = 144 / math.max(video.videoWidth, video.videoHeight);
-            final w = (video.videoWidth * ratio).round(),
-                h = (video.videoHeight * ratio).round();
-            if (trackingCanvas.width != w || trackingCanvas.height != h) {
-              trackingCanvas.width = w;
-              trackingCanvas.height = h;
-            }
-            final ctx = trackingCanvas.context2D;
-            ctx.drawImageScaled(video, 0, 0, w, h);
-            final rgba = ctx.getImageData(0, 0, w, h).data;
-            final gray = Uint8List(w * h);
-            for (int i = 0; i < gray.length; i++) {
-              gray[i] =
-                  (rgba[i * 4] * 77 +
-                      rgba[i * 4 + 1] * 150 +
-                      rgba[i * 4 + 2] * 29) >>
-                  8;
-            }
-            widget.onFace?.call(
-              tracker!.locate(gray, w, h, context.size!, true),
-            );
-          }
           final size =
               (video.videoWidth < video.videoHeight
                   ? video.videoWidth
@@ -123,17 +104,52 @@ class _CameraFeedState extends State<CameraFeed>
             ),
           );
         } catch (_) {
-          timer?.cancel();
-          widget.onError(
-            'Камерын шинжилгээ зогслоо. Хаагаад дахин оролдоно уу.',
-          );
+          // A frame can disappear while the browser changes camera state.
+          // The stopwatch watchdog pauses until a readable frame arrives.
+          return;
+        }
+        try {
+          if (tracker != null && context.size != null) {
+            final ratio = 144 / math.max(video.videoWidth, video.videoHeight);
+            final w = (video.videoWidth * ratio).round(),
+                h = (video.videoHeight * ratio).round();
+            if (trackingCanvas.width != w || trackingCanvas.height != h) {
+              trackingCanvas.width = w;
+              trackingCanvas.height = h;
+            }
+            final ctx = trackingCanvas.context2D;
+            ctx.drawImageScaled(video, 0, 0, w, h);
+            final rgba = ctx.getImageData(0, 0, w, h).data;
+            final gray = Uint8List(w * h);
+            for (int i = 0; i < gray.length; i++) {
+              gray[i] =
+                  (rgba[i * 4] * 77 +
+                      rgba[i * 4 + 1] * 150 +
+                      rgba[i * 4 + 2] * 29) >>
+                  8;
+            }
+            widget.onFace?.call(
+              tracker!.locate(gray, w, h, context.size!, true),
+            );
+          }
+        } catch (error) {
+          debugPrint('Face tracking paused: $error');
+          tracker = null;
+          widget.onFace?.call(null);
         }
       });
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
-        widget.onError(
-          'Камер нээгдэхгүй байна. Хөтчийн камерын зөвшөөрлийг нээгээд дахин оролдоно уу. HTTPS эсвэл localhost ашиглана уу.',
-        );
+        final reason = error is html.DomException ? error.name : '';
+        widget.onError(switch (reason) {
+          'NotAllowedError' =>
+            'Энэ сайтад камер ашиглахыг зөвшөөрөөд дахин асаана уу.',
+          'NotFoundError' =>
+            'Камер олдсонгүй. Камераа холбоод дахин асаана уу.',
+          'NotReadableError' =>
+            'Камер завгүй байна. Камер ашиглаж буй бусад цонхыг хаагаад дахин асаана уу.',
+          _ => 'Камер нээгдсэнгүй. Зөвшөөрлөө шалгаад дахин асаана уу.',
+        });
       }
     }
   }

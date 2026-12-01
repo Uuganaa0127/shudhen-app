@@ -22,13 +22,11 @@ class FaceTracker {
       while (node < leaves) {
         final k = base + (node - 1) * 4;
         final first =
-            (y + ((data.getInt8(k) * size) >> 8)) * width +
-            x +
-            ((data.getInt8(k + 1) * size) >> 8);
+            (((y * 256) + data.getInt8(k) * size) >> 8) * width +
+            (((x * 256) + data.getInt8(k + 1) * size) >> 8);
         final second =
-            (y + ((data.getInt8(k + 2) * size) >> 8)) * width +
-            x +
-            ((data.getInt8(k + 3) * size) >> 8);
+            (((y * 256) + data.getInt8(k + 2) * size) >> 8) * width +
+            (((x * 256) + data.getInt8(k + 3) * size) >> 8);
         node = node * 2 + (pixels[first] <= pixels[second] ? 1 : 0);
       }
       score += data.getFloat32(base + (node - 1) * 4, Endian.little);
