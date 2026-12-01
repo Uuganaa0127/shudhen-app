@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 class CameraFeed extends StatefulWidget {
   final ValueChanged<List<int>> onFrame;
   final ValueChanged<String> onError;
-  const CameraFeed({super.key, required this.onFrame, required this.onError});
+  final ValueChanged<bool>? onMirror;
+  const CameraFeed({super.key, this.onMirror, required this.onFrame, required this.onError});
   @override
   State<CameraFeed> createState() => _CameraFeedState();
 }
@@ -34,6 +35,7 @@ class _CameraFeedState extends State<CameraFeed>
       camera = controller;
       await controller.initialize();
       if (!mounted) return;
+      widget.onMirror?.call(device.lensDirection == CameraLensDirection.front);
       setState(() {});
       await controller.startImageStream((frame) {
         if (!mounted || DateTime.now().millisecondsSinceEpoch - last < 250) {

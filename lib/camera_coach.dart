@@ -45,6 +45,18 @@ class _CameraCoachState extends State<CameraCoach>
   bool active = false, finishing = false;
   bool flossOpen = false;
   int filter = 0;
+  Offset mouth = const Offset(.5, .61);
+  double mouthScale = 1;
+  double pinchStart = 1;
+  bool mirrored = true;
+
+  void alignMouth(Offset point, Size size) {
+    mouth = Offset(
+      (point.dx / size.width).clamp(.09, .91).toDouble(),
+      (point.dy / size.height).clamp(.15, .85).toDouble(),
+    );
+  }
+
   String status = 'Бэлэн бол эхлээрэй';
   MotionCheck check = MotionCheck();
   DateTime? lastFrame;
@@ -225,7 +237,7 @@ class _CameraCoachState extends State<CameraCoach>
             builder: (c) => AlertDialog(
               title: const Text('Хэрхэн тоглох вэ?'),
               content: const Text(
-                '''① Шүдний хэсгээ сонго.
+                '''① Амныхаа дүрсэн дээр товшиж сойзоо байрлуулаарай. Хоёр хуруугаар хэмжээг нь тохируулна. Шүдний хэсгээ сонгоорой.
 ② Сойзоо хөдөлгө — хугацаа тоолно.
 ③ Дуусгах товчийг дар.
 
@@ -320,7 +332,9 @@ class _CameraCoachState extends State<CameraCoach>
             ),
           ),
           SizedBox(
-            height: 245,
+            height:
+                MediaQuery.sizeOf(context).height.clamp(520, 820).toDouble() *
+                .48,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(24),
               child: Stack(
@@ -330,6 +344,7 @@ class _CameraCoachState extends State<CameraCoach>
                   if (active)
                     CameraFeed(
                       onFrame: frame,
+                      onMirror: (value) => setState(() => mirrored = value),
                       onError: (message) {
                         if (mounted) {
                           setState(() {
@@ -348,30 +363,36 @@ class _CameraCoachState extends State<CameraCoach>
                         size: 64,
                       ),
                     ),
-                  IgnorePointer(
-                    child: AnimatedBuilder(
-                      animation: animation,
-                      builder: (_, __) => CustomPaint(
-                        painter: FaceGuide(
-                          animation.value,
-                          session.section,
-                          session.watch.isRunning,
-                          filter,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    top: 12,
-                    left: 12,
-                    right: 12,
-                    child: Text(
-                      '${names[session.section]} · ${session.watch.isRunning ? "Тоолж байна" : "Түр зогссон"}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        backgroundColor: Colors.black54,
-                      ),
+                  Positioned.fill(
+                    child: LayoutBuilder(
+                      builder: (_, bounds) {
+                        final size = bounds.biggest;
+                        return GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTapUp: (d) =>
+                              setState(() => alignMouth(d.localPosition, size)),
+                          onScaleStart: (_) => pinchStart = mouthScale,
+                          onScaleUpdate: (d) => setState(() {
+                            alignMouth(d.localFocalPoint, size);
+                            mouthScale = (pinchStart * d.scale)
+                                .clamp(.55, 1.8)
+                                .toDouble();
+                          }),
+                          child: AnimatedBuilder(
+                            animation: animation,
+                            builder: (_, __) => CustomPaint(
+                              painter: FaceGuide(
+                                phase: animation.value,
+                                section: session.section,
+                                filter: filter,
+                                anchor: mouth,
+                                zoom: mouthScale,
+                                mirrored: mirrored,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ],
@@ -501,108 +522,140 @@ class _CameraCoachState extends State<CameraCoach>
 }
 
 class FaceGuide extends CustomPainter {
-  final double phase;
-  final int section;
-  final bool moving;
-  final int filter;
-  FaceGuide(this.phase, this.section, this.moving, this.filter);
+  final double phase, zoom;
+  final int section, filter;
+  final Offset anchor;
+  final bool mirrored;
+  const FaceGuide({
+    required this.phase,
+    required this.zoom,
+    required this.section,
+    required this.filter,
+    required this.anchor,
+    required this.mirrored,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     const colors = [
-      Color(0xFFFFD67D),
-      Color(0xFFFFA7CB),
-      Color(0xFFB59BFF),
-      Color(0xFF84DEDD),
-      Color(0xFFE3AEFF),
-      Color(0xFFAEE2BA),
-      Color(0xFFB6DAFF),
-      Color(0xFFA99BEF),
-      Color(0xFF85DDEA),
-      Color(0xFFFFB8D0),
+      Color(0xffffcc60),
+      Color(0xffef96bb),
+      Color(0xffb69cf1),
+      Color(0xff77e0d3),
+      Color(0xffdda4ef),
+      Color(0xffa3deb1),
+      Color(0xff93caff),
+      Color(0xffc4afff),
+      Color(0xff7bddea),
+      Color(0xffffacbb),
     ];
-    final tint = colors[filter];
-    final frame = Offset.zero & size;
-    canvas.drawRect(frame, Paint()..color = tint.withValues(alpha: .035));
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(frame.deflate(7), const Radius.circular(24)),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 9
-        ..color = tint.withValues(alpha: .65),
-    );
-
-    final center = Offset(size.width / 2, size.height / 2);
-    final faceWidth = math.min(size.width * .66, 225.0);
-    final face = Rect.fromCenter(center: center, width: faceWidth, height: 220);
-    canvas.drawOval(
-      face,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..color = Colors.white54,
-    );
-
-    // Keep the brushing helper over the mouth so it points to the selected side.
-    final mouth = Rect.fromCenter(
-      center: center + const Offset(0, 17),
-      width: faceWidth * .62,
-      height: 68,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(mouth, const Radius.circular(20)),
-      Paint()..color = const Color(0xB3183E38),
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(mouth, const Radius.circular(20)),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = Colors.white70,
-    );
-
-    void emoji(String value, Offset at, double fontSize) {
-      final painter = TextPainter(
-        text: TextSpan(
-          text: value,
-          style: TextStyle(fontSize: fontSize),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      painter.paint(canvas, at - Offset(painter.width / 2, painter.height / 2));
-    }
-
-    final quadrantCenters = [
-      center + const Offset(22, 7), // upper row, child's left (mirrored)
-      center + const Offset(-22, 7),
-      center + const Offset(22, 27),
-      center + const Offset(-22, 27),
-    ];
-    final selected = quadrantCenters[section];
-    canvas.drawCircle(
-      selected,
-      16,
-      Paint()..color = const Color(0xFFFFD67D).withValues(alpha: .85),
-    );
-    for (int i = 0; i < quadrantCenters.length; i++) {
-      emoji('🦷', quadrantCenters[i], i == section ? 24 : 19);
-    }
-
-    final stroke = (phase * 2 - 1) * 13;
-    final brushAt =
-        selected + Offset(stroke, math.sin(phase * math.pi * 4) * 2);
+    final accent = colors[filter];
+    final scale = math.min(size.shortestSide / 300, 1.35) * zoom;
     canvas.save();
-    canvas.translate(brushAt.dx, brushAt.dy);
-    canvas.rotate(-.55);
-    emoji('🪥', Offset.zero, 23);
+    canvas.translate(anchor.dx * size.width, anchor.dy * size.height);
+    canvas.scale(scale);
+    // Draw directly on the camera: translucent enamel leaves the real teeth visible.
+    for (final upper in [true, false]) {
+      for (final side in [-1, 1]) {
+        final childLeft = mirrored ? side == -1 : side == 1;
+        final selected = upper == (section < 2) && childLeft == section.isEven;
+        for (int i = 0; i < 4; i++) {
+          final x = side * (8.0 + i * 14);
+          final y = (upper ? -9.0 : 9.0) - i * i * .42;
+          final tooth = RRect.fromRectAndRadius(
+            Rect.fromCenter(
+              center: Offset(x, y),
+              width: 15 - i * .9,
+              height: 16 - i * .6,
+            ),
+            const Radius.circular(5),
+          );
+          canvas.drawRRect(
+            tooth,
+            Paint()
+              ..color = selected
+                  ? accent.withValues(alpha: .54)
+                  : Colors.white.withValues(alpha: .09),
+          );
+          canvas.drawRRect(
+            tooth,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = selected ? 1.8 : 1
+              ..color = selected ? accent : Colors.white54,
+          );
+        }
+      }
+    }
+
+    // Bristle tips trace small circles while travelling along the selected row.
+    final direction = (section.isEven == mirrored) ? -1.0 : 1.0;
+    final upper = section < 2;
+    final along = (1 - math.cos(phase * 2 * math.pi)) / 2;
+    final circle = phase * 6 * math.pi;
+    final contact = Offset(
+      direction * (17 + 26 * along + 4 * math.cos(circle)),
+      (upper ? -9 : 9) - 4 * along + 3 * math.sin(circle),
+    );
+    canvas.translate(contact.dx, contact.dy);
+    canvas.scale(direction, upper ? 1 : -1);
+    canvas.rotate(.32);
+    final paint = Paint()..strokeCap = StrokeCap.round;
+    // Neck, grip, head and individual bristles form one continuous toothbrush.
+    canvas.drawLine(
+      const Offset(4, 12),
+      const Offset(76, 30),
+      paint
+        ..color = const Color(0xff164854)
+        ..strokeWidth = 9,
+    );
+    canvas.drawLine(
+      const Offset(4, 12),
+      const Offset(76, 30),
+      paint
+        ..color = const Color(0xff93e6da)
+        ..strokeWidth = 5,
+    );
+    canvas.drawLine(
+      const Offset(45, 23),
+      const Offset(88, 34),
+      paint
+        ..color = const Color(0xff287c7d)
+        ..strokeWidth = 13,
+    );
+    canvas.drawLine(
+      const Offset(46, 22),
+      const Offset(86, 32),
+      paint
+        ..color = accent
+        ..strokeWidth = 7,
+    );
+    for (int i = -3; i <= 3; i++) {
+      final x = i * 3.4;
+      canvas.drawLine(
+        Offset(x, 10),
+        Offset(x - 1, 0),
+        paint
+          ..color = Colors.white
+          ..strokeWidth = 2.8,
+      );
+    }
+    canvas.drawLine(
+      const Offset(-12, 12),
+      const Offset(13, 12),
+      paint
+        ..color = const Color(0xff287c7d)
+        ..strokeWidth = 8,
+    );
     canvas.restore();
-    if (moving) emoji('✨', selected + const Offset(13, -12), 13);
   }
 
   @override
   bool shouldRepaint(covariant FaceGuide old) =>
       old.phase != phase ||
       old.section != section ||
-      old.moving != moving ||
-      old.filter != filter;
+      old.filter != filter ||
+      old.anchor != anchor ||
+      old.zoom != zoom ||
+      old.mirrored != mirrored;
 }

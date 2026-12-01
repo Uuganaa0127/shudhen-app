@@ -8,7 +8,8 @@ import 'package:flutter/material.dart';
 class CameraFeed extends StatefulWidget {
   final ValueChanged<List<int>> onFrame;
   final ValueChanged<String> onError;
-  const CameraFeed({super.key, required this.onFrame, required this.onError});
+  final ValueChanged<bool>? onMirror;
+  const CameraFeed({super.key, this.onMirror, required this.onFrame, required this.onError});
   @override
   State<CameraFeed> createState() => _CameraFeedState();
 }
@@ -29,6 +30,7 @@ class _CameraFeedState extends State<CameraFeed>
   void initState() {
     super.initState();
     video.setAttribute('playsinline', 'true');
+    video.style.pointerEvents = 'none';
     video.style
       ..width = '100%'
       ..height = '100%'
@@ -50,6 +52,7 @@ class _CameraFeedState extends State<CameraFeed>
         }
         return;
       }
+      widget.onMirror?.call(true);
       stream = result;
       video.srcObject = result;
       await video.play();
