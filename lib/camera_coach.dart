@@ -362,26 +362,6 @@ class _CameraCoachState extends State<CameraCoach>
                     ),
                   ),
                   Positioned(
-                    bottom: 10,
-                    left: 10,
-                    child: SizedBox(
-                      width: 148,
-                      height: 78,
-                      child: RepaintBoundary(
-                        child: AnimatedBuilder(
-                          animation: animation,
-                          builder: (_, __) => CustomPaint(
-                            painter: BrushSectionGuide(
-                              section: session.section,
-                              phase: animation.value,
-                              moving: session.watch.isRunning,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
                     top: 12,
                     left: 12,
                     right: 12,
@@ -526,94 +506,52 @@ class FaceGuide extends CustomPainter {
   final bool moving;
   final int filter;
   FaceGuide(this.phase, this.section, this.moving, this.filter);
+
   @override
   void paint(Canvas canvas, Size size) {
-    final colors = [
-      const Color(0xFFFFD67D),
-      const Color(0xFFFFA7CB),
-      const Color(0xFFB59BFF),
-      const Color(0xFF84DEDD),
-      const Color(0xFFE3AEFF),
-      const Color(0xFFAEE2BA),
-      const Color(0xFFB6DAFF),
-      const Color(0xFFA99BEF),
-      const Color(0xFF85DDEA),
-      const Color(0xFFFFB8D0),
+    const colors = [
+      Color(0xFFFFD67D),
+      Color(0xFFFFA7CB),
+      Color(0xFFB59BFF),
+      Color(0xFF84DEDD),
+      Color(0xFFE3AEFF),
+      Color(0xFFAEE2BA),
+      Color(0xFFB6DAFF),
+      Color(0xFFA99BEF),
+      Color(0xFF85DDEA),
+      Color(0xFFFFB8D0),
     ];
     final tint = colors[filter];
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = tint.withValues(alpha: .08),
-    );
+    final frame = Offset.zero & size;
+    canvas.drawRect(frame, Paint()..color = tint.withValues(alpha: .035));
     canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        (Offset.zero & size).deflate(7),
-        const Radius.circular(24),
-      ),
+      RRect.fromRectAndRadius(frame.deflate(7), const Radius.circular(24)),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 10
-        ..color = tint.withValues(alpha: .7),
+        ..strokeWidth = 9
+        ..color = tint.withValues(alpha: .65),
     );
-    final center = Offset(size.width / 2, size.height / 2);
-    final width = math.min(size.width * .66, 225.0);
-    final oval = Rect.fromCenter(center: center, width: width, height: 245);
-    void sticker(String symbol, Offset position, double fontSize) {
-      final text = TextPainter(
-        text: TextSpan(
-          text: symbol,
-          style: TextStyle(fontSize: fontSize),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      text.paint(canvas, position - Offset(text.width / 2, text.height / 2));
-    }
 
-    for (int i = 0; i < 10; i++) {
-      final y = (i / 10 * size.height + phase * 50) % size.height;
-      sticker(
-        filterIcons[filter],
-        Offset(i.isEven ? 20 : size.width - 20, y),
-        23,
-      );
-    }
-    final bob = math.sin(phase * math.pi * 2) * 5;
-    sticker(filterIcons[filter], center + Offset(0, -104 + bob), 54);
-    final accents = ['✨', '💧', '⭐', '💖'];
-    for (int i = 0; i < accents.length; i++) {
-      final a = phase * math.pi * 2 + i * math.pi / 2;
-      sticker(
-        accents[i],
-        center + Offset((width / 2 + 24) * math.cos(a), 112 * math.sin(a)),
-        24,
-      );
-    }
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..color = Colors.white54;
-    canvas.drawOval(oval, paint);
-    // Front view: the child's left is on the right side of the picture.
-    final angle = [-math.pi / 2, math.pi, 0.0, math.pi / 2][section];
-    paint
-      ..color = moving ? const Color(0xFF8FE4B9) : const Color(0xFFFFD67D)
-      ..strokeWidth = 7
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(oval.inflate(5), angle + .1, math.pi / 2 - .2, false, paint);
-    final a = phase * math.pi * 2;
-    final dot = Offset(
-      center.dx + (width / 2 + 12) * math.cos(a),
-      center.dy + 132 * math.sin(a),
+    final center = Offset(size.width / 2, size.height / 2);
+    final faceWidth = math.min(size.width * .66, 225.0);
+    final face = Rect.fromCenter(center: center, width: faceWidth, height: 220);
+    canvas.drawOval(
+      face,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..color = Colors.white54,
     );
-    canvas.drawCircle(
-      dot,
-      moving ? 6 : 4,
-      Paint()..color = const Color(0xFFFFEDAD),
-    );
+
+    // Keep the brushing helper over the mouth so it points to the selected side.
     final mouth = Rect.fromCenter(
-      center: center,
-      width: width * .65,
-      height: 55,
+      center: center + const Offset(0, 17),
+      width: faceWidth * .62,
+      height: 68,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(mouth, const Radius.circular(20)),
+      Paint()..color = const Color(0xB3183E38),
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(mouth, const Radius.circular(20)),
@@ -622,6 +560,43 @@ class FaceGuide extends CustomPainter {
         ..strokeWidth = 2
         ..color = Colors.white70,
     );
+
+    void emoji(String value, Offset at, double fontSize) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: value,
+          style: TextStyle(fontSize: fontSize),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      painter.paint(canvas, at - Offset(painter.width / 2, painter.height / 2));
+    }
+
+    final quadrantCenters = [
+      center + const Offset(22, 7), // upper row, child's left (mirrored)
+      center + const Offset(-22, 7),
+      center + const Offset(22, 27),
+      center + const Offset(-22, 27),
+    ];
+    final selected = quadrantCenters[section];
+    canvas.drawCircle(
+      selected,
+      16,
+      Paint()..color = const Color(0xFFFFD67D).withValues(alpha: .85),
+    );
+    for (int i = 0; i < quadrantCenters.length; i++) {
+      emoji('🦷', quadrantCenters[i], i == section ? 24 : 19);
+    }
+
+    final stroke = (phase * 2 - 1) * 13;
+    final brushAt =
+        selected + Offset(stroke, math.sin(phase * math.pi * 4) * 2);
+    canvas.save();
+    canvas.translate(brushAt.dx, brushAt.dy);
+    canvas.rotate(-.55);
+    emoji('🪥', Offset.zero, 23);
+    canvas.restore();
+    if (moving) emoji('✨', selected + const Offset(13, -12), 13);
   }
 
   @override
@@ -630,77 +605,4 @@ class FaceGuide extends CustomPainter {
       old.section != section ||
       old.moving != moving ||
       old.filter != filter;
-}
-
-class BrushSectionGuide extends CustomPainter {
-  final int section;
-  final double phase;
-  final bool moving;
-
-  BrushSectionGuide({
-    required this.section,
-    required this.phase,
-    required this.moving,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(20)),
-      Paint()..color = const Color(0xCC183E38),
-    );
-    final halfW = size.width / 2, halfH = size.height / 2;
-    // The camera preview is mirrored: the child's left is on screen right.
-    final centers = [
-      Offset(halfW * 1.5, halfH * .52),
-      Offset(halfW * .5, halfH * .52),
-      Offset(halfW * 1.5, halfH * 1.5),
-      Offset(halfW * .5, halfH * 1.5),
-    ];
-    final tileW = math.min(halfW - 8, 116.0), tileH = halfH - 6;
-    final target = centers[section];
-    final box = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: target, width: tileW, height: tileH),
-      const Radius.circular(15),
-    );
-    canvas.drawRRect(box, Paint()..color = const Color(0xFFFFE3A0));
-    canvas.drawRRect(
-      box,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = const Color(0xFFFFD16F),
-    );
-    void emoji(String value, Offset center, double fontSize) {
-      final painter = TextPainter(
-        text: TextSpan(
-          text: value,
-          style: TextStyle(fontSize: fontSize),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      painter.paint(
-        canvas,
-        center - Offset(painter.width / 2, painter.height / 2),
-      );
-    }
-
-    for (int i = 0; i < centers.length; i++) {
-      emoji('🦷', centers[i] + const Offset(0, -3), i == section ? 27 : 22);
-    }
-    final sweep = (phase * 2 - 1) * (tileW * .25);
-    final brush = target + Offset(sweep, 4 + math.sin(phase * math.pi * 4) * 3);
-    canvas.save();
-    canvas.translate(brush.dx, brush.dy);
-    canvas.rotate(-.5);
-    emoji('🪥', Offset.zero, 22);
-    canvas.restore();
-    if (moving) {
-      emoji('✨', target + Offset(tileW * .34, -tileH * .24), 17);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant BrushSectionGuide old) =>
-      old.section != section || old.phase != phase || old.moving != moving;
 }
