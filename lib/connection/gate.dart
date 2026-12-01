@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'controller.dart';
 import 'credentials.dart';
+import 'recovery.dart';
 import 'store.dart';
 
 class ConnectionGate extends StatefulWidget {
@@ -297,6 +298,24 @@ class _LinkScreenState extends State<LinkScreen> {
                 FilledButton(
                   onPressed: busy || consent == null ? null : connect,
                   child: Text(busy ? 'Холбож байна…' : 'Холбох'),
+                ),
+                TextButton(
+                  onPressed: busy || consent == null
+                      ? null
+                      : () async {
+                          final navigator = Navigator.of(context);
+                          final restored = await navigator.push<bool>(
+                            MaterialPageRoute(
+                              builder: (_) => RecoveryScreen(
+                                care: widget.care,
+                                consent: consent!,
+                              ),
+                            ),
+                          );
+                          if (mounted && restored == true && navigator.canPop())
+                            navigator.pop();
+                        },
+                  child: const Text('Утсаар сэргээх'),
                 ),
                 const SizedBox(height: 16),
                 const Text(

@@ -8,8 +8,90 @@ import 'package:tooth_time/main.dart';
 import 'package:tooth_time/camera_coach.dart';
 import 'package:tooth_time/connection/gate.dart';
 import 'support/connection_fakes.dart';
+import 'package:tooth_time/connection/recovery.dart';
 
 void main() {
+  testWidgets('Phone recovery requires a verified child and explicit consent', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final care = testController(
+      credentials: MemoryCredentials(),
+      respond: (r) async {
+        if (r.url.path.endsWith('/recovery')) {
+          expect(jsonDecode(r.body), {'phone': '99112233'});
+          return jsonReply({
+            'id': 'attempt',
+            'smsUri': 'sms:144773?body=ABC123',
+            'instruction': 'SMS илгээнэ үү.',
+          });
+        }
+        if (r.url.path.endsWith('/recovery/attempt')) {
+          if (r.method == 'GET') {
+            return jsonReply({
+              'verified': true,
+              'children': [
+                {'id': 'child-1', 'name': 'Саруул'},
+              ],
+            });
+          }
+          expect(jsonDecode(r.body), {
+            'enrollmentId': 'child-1',
+            'consentVersion': 'shudhen-care-v1',
+            'consentAccepted': true,
+          });
+          return jsonReply({
+            'accessToken': 'restored-secret',
+            'device': {
+              'enrollmentId': 'child-1',
+              'expiresAt': DateTime.now()
+                  .add(const Duration(days: 30))
+                  .toIso8601String(),
+            },
+          });
+        }
+        return defaultReply(r, enrollment: 'child-1');
+      },
+    );
+    addTearDown(care.dispose);
+    await care.initialize();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push<bool>(
+              MaterialPageRoute(
+                builder: (_) => RecoveryScreen(
+                  care: care,
+                  consent: const {
+                    'version': 'shudhen-care-v1',
+                    'text': 'Зөвшөөрлийн мэдээлэл',
+                  },
+                ),
+              ),
+            ),
+            child: const Text('Open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '99112233');
+    await tester.tap(find.text('Дугаар баталгаажуулах'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SMS илгээсэн, шалгах'));
+    await tester.pumpAndSettle();
+    expect(find.text('Саруул'), findsOneWidget);
+    final restore = find.widgetWithText(FilledButton, 'Холболт сэргээх');
+    expect(tester.widget<FilledButton>(restore).onPressed, isNull);
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pump();
+    await tester.tap(restore);
+    await tester.pumpAndSettle();
+    expect(care.connection?.enrollmentId, 'child-1');
+  });
+
   testWidgets(
     'Consent errors are actionable and empty text cannot enable linking',
     (tester) async {
@@ -220,7 +302,7 @@ void main() {
     expect(find.text('🦷 Угаацгаая!'), findsOneWidget);
     expect(find.text('За, шүдээ угаая'), findsNothing);
     await tester.scrollUntilVisible(
-      find.text('🐱'),
+      find.text('👑'),
       200,
       scrollable: find
           .descendant(
@@ -230,12 +312,12 @@ void main() {
           .first,
     );
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('🐱'));
+    await tester.tap(find.text('👑'));
     await tester.pump();
-    final kitty = tester.widget<ChoiceChip>(
-      find.ancestor(of: find.text('🐱'), matching: find.byType(ChoiceChip)),
+    final crown = tester.widget<ChoiceChip>(
+      find.ancestor(of: find.text('👑'), matching: find.byType(ChoiceChip)),
     );
-    expect(kitty.selected, true);
+    expect(crown.selected, true);
     await tester.pumpWidget(const SizedBox());
   });
 }

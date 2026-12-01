@@ -148,6 +148,32 @@ class CareController extends ChangeNotifier {
         'consentAccepted': true,
       },
     );
+    await _saveConnection(response);
+  }
+
+  Future<void> recoverConnection(
+    String attempt,
+    String enrollmentId,
+    String consentVersion,
+  ) async {
+    if (_leaving) {
+      throw const ApiFailure('Гарч дууссаны дараа дахин оролдоно уу.');
+    }
+    await _syncTask;
+    await _saveConnection(
+      await api.request(
+        'POST',
+        'recovery/$attempt',
+        body: {
+          'enrollmentId': enrollmentId,
+          'consentVersion': consentVersion,
+          'consentAccepted': true,
+        },
+      ),
+    );
+  }
+
+  Future<void> _saveConnection(Map<String, dynamic> response) async {
     final device = response['device'] as Map<String, dynamic>;
     final next = Connection(
       baseUrl: api.baseUrl,
