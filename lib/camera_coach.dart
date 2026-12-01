@@ -50,11 +50,33 @@ class _CameraCoachState extends State<CameraCoach>
   double pinchStart = 1;
   bool mirrored = true;
 
+  Rect? face;
+  Offset adjustment = Offset.zero;
+
+  Offset mouthFor(Rect box) => box.center + Offset(0, box.height * .22);
+
+  void followFace(Rect? detection) {
+    if (!mounted || !active) return;
+    if (detection == null) {
+      face = null;
+      return;
+    }
+    setState(() {
+      final previous = face;
+      final box = previous == null
+          ? detection
+          : Rect.lerp(previous, detection, .72)!;
+      face = box;
+      mouth = mouthFor(box) + adjustment;
+    });
+  }
+
   void alignMouth(Offset point, Size size) {
     mouth = Offset(
       (point.dx / size.width).clamp(.09, .91).toDouble(),
       (point.dy / size.height).clamp(.15, .85).toDouble(),
     );
+    adjustment = face == null ? Offset.zero : mouth - mouthFor(face!);
   }
 
   String status = 'Бэлэн бол эхлээрэй';
@@ -344,6 +366,7 @@ class _CameraCoachState extends State<CameraCoach>
                   if (active)
                     CameraFeed(
                       onFrame: frame,
+                      onFace: followFace,
                       onMirror: (value) => setState(() => mirrored = value),
                       onError: (message) {
                         if (mounted) {
@@ -386,7 +409,19 @@ class _CameraCoachState extends State<CameraCoach>
                                 section: session.section,
                                 filter: filter,
                                 anchor: mouth,
-                                zoom: mouthScale,
+                                zoom:
+                                    mouthScale *
+                                    (face == null
+                                        ? 1
+                                        : (face!.width *
+                                                  size.width /
+                                                  (176 *
+                                                      math.min(
+                                                        size.shortestSide / 300,
+                                                        1.35,
+                                                      )))
+                                              .clamp(.35, 2.5)),
+
                                 mirrored: mirrored,
                               ),
                             ),
