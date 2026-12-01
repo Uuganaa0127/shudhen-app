@@ -475,7 +475,6 @@ class FaceGuide extends CustomPainter {
           filterIcons[filter], Offset(i.isEven ? 20 : size.width - 20, y), 23);
     }
     final bob = math.sin(phase * math.pi * 2) * 5;
-    final bob = math.sin(phase * math.pi * 2) * 5;
     sticker(filterIcons[filter], center + Offset(0, -104 + bob), 54);
     final accents = ['✨', '💧', '⭐', '💖'];
     for (int i = 0; i < accents.length; i++) {
