@@ -554,6 +554,36 @@ class FaceGuide extends CustomPainter {
     canvas.save();
     canvas.translate(anchor.dx * size.width, anchor.dy * size.height);
     canvas.scale(scale);
+    // The open ring frames the face while leaving the mouth and eyes visible.
+    final frame = Rect.fromCenter(
+      center: const Offset(0, -35),
+      width: 176,
+      height: 206,
+    );
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    for (int i = 0; i < 12; i++) {
+      final start = i * math.pi / 6;
+      canvas.drawArc(
+        frame,
+        start,
+        .40,
+        false,
+        ring
+          ..color = const Color(0x99344C53)
+          ..strokeWidth = 5,
+      );
+      canvas.drawArc(
+        frame,
+        start,
+        .40,
+        false,
+        ring
+          ..color = (i.isEven ? accent : Colors.white)
+          ..strokeWidth = 3,
+      );
+    }
     // Draw directly on the camera: translucent enamel leaves the real teeth visible.
     for (final upper in [true, false]) {
       for (final side in [-1, 1]) {
@@ -591,12 +621,36 @@ class FaceGuide extends CustomPainter {
     // Bristle tips trace small circles while travelling along the selected row.
     final direction = (section.isEven == mirrored) ? -1.0 : 1.0;
     final upper = section < 2;
-    final along = (1 - math.cos(phase * 2 * math.pi)) / 2;
-    final circle = phase * 6 * math.pi;
-    final contact = Offset(
-      direction * (17 + 26 * along + 4 * math.cos(circle)),
-      (upper ? -9 : 9) - 4 * along + 3 * math.sin(circle),
+    // Keep the loop steady so a child can follow one full circle at a time.
+    final circle = phase * 4 * math.pi;
+    final target = Offset(direction * 30, upper ? -11 : 9);
+    const radius = 9.0;
+    final path = Rect.fromCircle(center: target, radius: radius);
+    canvas.drawCircle(
+      target,
+      radius,
+      ring
+        ..color = const Color(0xff254950)
+        ..strokeWidth = 4,
     );
+    canvas.drawCircle(
+      target,
+      radius,
+      ring
+        ..color = Colors.white
+        ..strokeWidth = 2,
+    );
+    canvas.drawArc(
+      path,
+      circle - 1.9,
+      1.9,
+      false,
+      ring
+        ..color = accent
+        ..strokeWidth = 4,
+    );
+    final contact = target + Offset.fromDirection(circle, radius);
+    canvas.drawCircle(contact, 3.5, Paint()..color = Colors.white);
     canvas.translate(contact.dx, contact.dy);
     canvas.scale(direction, upper ? 1 : -1);
     canvas.rotate(.32);
